@@ -1,0 +1,21 @@
+{
+  "AppName": "Terminal Makeover",
+  "EntryScript": "src\\Terminal-Makeover.ps1",
+  "Icon": "assets\\Terminal-Makeover.ico",
+  "Side": "Home",
+  "Description": "PowerShell/WPF tool for giving Windows Terminal a makeover in one go: PowerShell 7, the Starship prompt, file icons, a Nerd Font and tidy settings, with backups and undo",
+  "RequireAdmin": false,
+  "Release": {
+    "Files": {
+      "Terminal-Makeover.ps1": "src\\Terminal-Makeover.ps1",
+      "New-TerminalMakeoverShortcut.ps1": "src\\New-TerminalMakeoverShortcut.ps1",
+      "Terminal Makeover.cmd": "release\\Terminal Makeover.cmd",
+      "assets\\Terminal-Makeover.ico": "assets\\Terminal-Makeover.ico",
+      "assets\\Terminal-Makeover.png": "assets\\Terminal-Makeover.png",
+      "README.md": "README.md",
+      "CHANGELOG.md": "CHANGELOG.md",
+      "LICENSE": "LICENSE"
+    },
+    "Shortcut": "New-TerminalMakeoverShortcut.ps1"
+  }
+}

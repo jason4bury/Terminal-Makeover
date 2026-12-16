@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with versions numbered
+`<major>.<minor>` and a two-digit minor (v1.00, v1.01 ... v1.10) to match the release folder names.
+
+## [Unreleased]
+
+## [1.00] - 2026-12-16
+First release.
+
+### Added
+- Eleven Windows Terminal setup steps, each with a tick box and a Done / Not done / Needs update status: PowerShell 7, Windows Terminal and winget, Starship, the .config folder, a Starship look, Terminal-Icons, the Documents\PowerShell folder, the profile lines, a Nerd Font, Terminal settings and a Terminal restart.
+- Apply ticked and Apply all; installs and updates with winget; Check again asks winget about newer versions.
+- Starship presets (Gruvbox Rainbow to start with) or your own starship.toml; five Nerd Fonts or your own font folder; only the ticked Terminal settings changed, or your own settings.json.
+- Backups of settings.json, the profile and starship.toml before every change, and Undo / restore.
+- Light, Dark or the same as Windows; Help and About.
