@@ -35,7 +35,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Terminal Makeover v<version>".
 $script:AppName     = 'Terminal Makeover'
-$script:AppVersion  = '1.00'
+$script:AppVersion  = '1.01'
 $script:Description = 'PowerShell/WPF tool for giving Windows Terminal a makeover in one go: PowerShell 7, the Starship prompt, file icons, a Nerd Font and tidy settings, with backups and undo'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Terminal-Makeover'
@@ -770,7 +770,7 @@ function Show-About {
 # ---------------------------------------------------------------------------
 $script:HelpText = @'
 WHAT IT DOES
-Terminal Makeover does the usual Windows Terminal setup in one go: PowerShell 7, the Starship prompt, little file icons, a Nerd Font and tidy Terminal settings. Each of the eleven steps shows whether it's already done. Tick the ones you want and press Apply ticked, or press Apply all to do everything that isn't done yet. Check again (or F5) looks again.
+Terminal Makeover does the usual Windows Terminal setup in one go: PowerShell 7, the Starship prompt, little file icons, a Nerd Font and tidy Terminal settings. Each of the eleven steps shows whether it's already done. Tick the ones you want and press Apply ticked, or press Apply all to do everything that isn't done yet. Check again (or F5) looks again. Tick all and Untick all, at the bottom, tick or untick every step at once.
 
 THE ELEVEN STEPS
 1. Install PowerShell 7, the newest PowerShell from Microsoft (Windows only comes with the older 5.1).
@@ -786,10 +786,10 @@ THE ELEVEN STEPS
 11. Restart Windows Terminal so it picks everything up. It asks first, because anything running in Terminal stops.
 
 INSTALLS
-Steps 1 to 3 use winget, the installer that comes with Windows. PowerShell and Starship may show a Windows permission prompt while they install. The box at the bottom shows what's happening. Programs the app installs stay installed: to remove one, use Settings > Apps in Windows.
+Steps 1 to 3 use winget, the installer that comes with Windows. PowerShell and Starship may show a Windows permission prompt while they install. The box at the bottom shows what's happening. Show what happened, at the bottom, opens that box again later, and Hide puts it away. Programs the app installs stay installed: to remove one, use Settings > Apps in Windows.
 
 BACKUPS AND UNDO
-Before it changes anything, the app copies your Terminal settings.json, your PowerShell profile and your starship.toml into a dated backup folder. Undo / restore lists the backups: pick one and press Put this back. The files as they are now get backed up first, so you can change your mind again. A file that didn't exist before is sent to the Recycle Bin.
+Before it changes anything, the app copies your Terminal settings.json, your PowerShell profile and your starship.toml into a dated backup folder. Undo / restore lists the backups: pick one and press Put this back. Open backups folder shows the backup folders in File Explorer. The files as they are now get backed up first, so you can change your mind again. A file that didn't exist before is sent to the Recycle Bin.
 Note: settings.json is saved without any // notes that were in it. The backup still has them.
 
 YOUR OWN FILES

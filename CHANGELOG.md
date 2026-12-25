@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.01] - 2026-12-25
+### Changed
+- **Help** now names every button: Tick all, Untick all, Show what happened, Hide and Open backups folder.
+
 ## [1.00] - 2026-12-16
 First release.
 
