@@ -35,7 +35,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Terminal Makeover v<version>".
 $script:AppName     = 'Terminal Makeover'
-$script:AppVersion  = '1.03'
+$script:AppVersion  = '1.04'
 $script:Description = 'PowerShell/WPF tool for giving Windows Terminal a makeover in one go: PowerShell 7, the Starship prompt, file icons, a Nerd Font and tidy settings, with backups and undo'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Terminal-Makeover'
@@ -1182,7 +1182,9 @@ function Install-TmFontFile([string]$File, $Place, $Sync) {
     $face = [IO.Path]::GetFileNameWithoutExtension($name)
     try {
         Add-Type -AssemblyName PresentationCore
-        $gt = New-Object Windows.Media.GlyphTypeface ([Uri]$dest)
+        # Read the name from the file we copied from: WPF can't open a font file that has only just been
+        # added to a folder it has already read a font from, so the copy gives no name.
+        $gt = New-Object Windows.Media.GlyphTypeface ([Uri]$File)
         $fam = $gt.Win32FamilyNames[[Globalization.CultureInfo]::GetCultureInfo('en-US')]
         $sub = $gt.Win32FaceNames[[Globalization.CultureInfo]::GetCultureInfo('en-US')]
         if ($fam) { $face = "$fam $sub".Trim() }

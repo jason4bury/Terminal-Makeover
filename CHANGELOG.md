@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.04] - 2026-12-26
+
+### Fixed
+- When a Nerd Font is installed, every style of it (Bold, Italic, Light and so on) is now listed in Windows under its proper font name. Before, only the first one was; the others were listed under their file names. The fonts worked either way.
+
 ## [1.03] - 2026-12-26
 
 ### Fixed
