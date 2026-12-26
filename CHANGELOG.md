@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 - When a Nerd Font is installed, every style of it (Bold, Italic, Light and so on) is now listed in Windows under its proper font name. Before, only the first one was; the others were listed under their file names. The fonts worked either way.
+- With **your own font folder**, Windows Terminal's font face is now set to the font's family name (such as "CaskaydiaCove Nerd Font") whichever file comes first. Before, if the first file was a light or semi-bold style, the face could carry that weight in its name (such as "CaskaydiaCove NF ExtraLight").
 
 ## [1.03] - 2026-12-26
 

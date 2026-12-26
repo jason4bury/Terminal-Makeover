@@ -1764,11 +1764,16 @@ function Select-File([string]$Title, [string]$Filter) {
 }
 
 function Get-FontFamilyName([string]$Folder) {
-    <# The family name of the first font in a folder, as Windows Terminal wants it in "font face". #>
+    <# The family name of the first font in a folder, as Windows Terminal wants it in "font face":
+       the typographic family (the same for every weight, such as "CaskaydiaCove Nerd Font"), not the
+       Win32 family, which carries the weight for light or semi-bold files ("CaskaydiaCove NF ExtraLight"). #>
+    $us = [Globalization.CultureInfo]::GetCultureInfo('en-US')
     foreach ($f in (Get-TmFontFile $Folder)) {
         try {
             $gt = New-Object Windows.Media.GlyphTypeface ([Uri]$f.FullName)
-            $fam = $gt.Win32FamilyNames[[Globalization.CultureInfo]::GetCultureInfo('en-US')]
+            $fam = $gt.FamilyNames[$us]
+            if (-not $fam) { $fam = @($gt.FamilyNames.Values)[0] }
+            if (-not $fam) { $fam = $gt.Win32FamilyNames[$us] }
             if ($fam) { return $fam }
         } catch { Write-Verbose "Not a font: $($f.Name)" }
     }
