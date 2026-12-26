@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.03] - 2026-12-26
+
+### Fixed
+- If a backup's notes can't be read, the app now writes it in its log instead of skipping that backup silently.
+
+### Changed
+- Tidied the code: the few places where the app deliberately lets a small problem pass (for example when Windows has no light/dark setting to read) now say why. Nothing you see changes.
+
 ## [1.02] - 2026-12-26
 ### Changed
 - Time limits on downloads. Getting a Starship look from the Starship website gives up after 15 seconds with no answer. The Nerd Font download carries on however slow it is, but stops if nothing comes for 60 seconds. Either way the app says so in plain words ("...didn't answer within 15 seconds" / "...the download stopped: nothing came for 60 seconds") instead of waiting for ever. Help says so.

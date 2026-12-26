@@ -35,7 +35,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Terminal Makeover v<version>".
 $script:AppName     = 'Terminal Makeover'
-$script:AppVersion  = '1.02'
+$script:AppVersion  = '1.03'
 $script:Description = 'PowerShell/WPF tool for giving Windows Terminal a makeover in one go: PowerShell 7, the Starship prompt, file icons, a Nerd Font and tidy settings, with backups and undo'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Terminal-Makeover'
@@ -298,7 +298,7 @@ function Test-DarkLook {
         'Dark' { return $true }
         'System' {
             try { return ([int](Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name AppsUseLightTheme -ErrorAction Stop).AppsUseLightTheme -eq 0) }
-            catch { return $false }
+            catch { return $false }  # no theme setting in the registry: use the light look
         }
         default { return $false }
     }
@@ -1244,7 +1244,7 @@ function Get-TmStatus([string]$Id, $Opt, [switch]$Online) {
         'pwsh' {
             $p = Find-TmTool 'pwsh'
             if (-not $p) { return (& $st 'NotDone' "PowerShell 7 isn't installed yet.") }
-            $v = try { (Get-Item -LiteralPath $p).VersionInfo.ProductVersion } catch { '' }
+            $v = try { (Get-Item -LiteralPath $p).VersionInfo.ProductVersion } catch { '' }  # no version details: it just says it's installed
             $v = ("$v" -split '\s')[0]
             $have = if ($v) { "PowerShell $v is installed." } else { 'PowerShell 7 is installed.' }
             if ($Online) {
@@ -1329,7 +1329,7 @@ function Get-TmStatus([string]$Id, $Opt, [switch]$Online) {
             if (-not $open.Count) { return (& $st 'Done' "Terminal isn't open, so it'll pick everything up when it next opens.") }
             $since = [datetime]::MinValue
             if ($Opt.LastChange -and [datetime]::TryParseExact($Opt.LastChange, 'yyyy-MM-dd HH:mm:ss', [Globalization.CultureInfo]::InvariantCulture, 'None', [ref]$since)) {
-                $old = @($open | Where-Object { try { $_.StartTime -lt $since } catch { $false } })
+                $old = @($open | Where-Object { try { $_.StartTime -lt $since } catch { $false <# a process we can't read is left out #> } })
                 if ($old.Count) { return (& $st 'NotDone' "Terminal has been open since before the last changes, so it hasn't picked them all up.") }
             }
             return (& $st 'Done' 'Terminal is open and up to date with the changes.')
@@ -1523,7 +1523,7 @@ function Get-Backup {
     $list = foreach ($d in (Get-ChildItem -LiteralPath $script:BackupDir -Directory | Sort-Object Name -Descending)) {
         $mf = Join-Path $d.FullName 'backup.json'
         if (-not (Test-Path -LiteralPath $mf)) { continue }
-        try { $m = Get-Content -LiteralPath $mf -Raw -Encoding UTF8 | ConvertFrom-Json } catch { continue }
+        try { $m = Get-Content -LiteralPath $mf -Raw -Encoding UTF8 | ConvertFrom-Json } catch { Write-AppLog "Couldn't read the backup notes in $($d.Name): $($_.Exception.Message)"; continue }
         $when = [datetime]::MinValue
         [void][datetime]::TryParseExact("$($m.When)", 'yyyy-MM-dd HH:mm:ss', $script:Inv, 'None', [ref]$when)
         [pscustomobject]@{ Folder = $d.FullName; When = $when; Reason = "$($m.Reason)"; Files = @($m.Files) }
