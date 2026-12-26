@@ -35,7 +35,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Terminal Makeover v<version>".
 $script:AppName     = 'Terminal Makeover'
-$script:AppVersion  = '1.01'
+$script:AppVersion  = '1.02'
 $script:Description = 'PowerShell/WPF tool for giving Windows Terminal a makeover in one go: PowerShell 7, the Starship prompt, file icons, a Nerd Font and tidy settings, with backups and undo'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Terminal-Makeover'
@@ -800,6 +800,7 @@ Light, Dark or the same as Windows, at the bottom right. The new look is used th
 
 WHERE YOUR SETTINGS ARE KEPT
 On this PC in %APPDATA%\Terminal Makeover: settings.json (the look and your choices), the Backups folder and a log. About shows the full path. Nothing is sent anywhere. The app only downloads: winget installs, the Terminal-Icons module, the Nerd Font zip from GitHub, and a Starship preset if Starship can't make one itself.
+If the Starship website doesn't answer within 15 seconds, the app stops waiting and says so. The Nerd Font download carries on however slow it is, and only stops (and says so) if nothing comes for 60 seconds.
 '@
 
 function Show-Help {
@@ -875,7 +876,7 @@ $script:EngineFunctions = @(
     'Get-TmPlace', 'Find-TmTool', 'Update-TmPath', 'Invoke-TmTool', 'Get-TmWingetInfo', 'Invoke-TmWinget',
     'ConvertFrom-TmJsonc', 'ConvertTo-TmJson', 'Read-TmTerminalSettings', 'Write-TmTextFile', 'Get-TmProp', 'Set-TmProp',
     'Get-TmFontFile', 'Test-TmFontInstalled', 'Install-TmFontFile', 'Get-TmSettingsGap', 'Get-TmStatus', 'Invoke-TmStep',
-    'Get-TmFileHash', 'Get-TmModuleFolder'
+    'Get-TmFileHash', 'Get-TmModuleFolder', 'Test-TmTimedOut', 'Get-TmWebText', 'Save-TmDownload'
 )
 
 function Get-TmPlace {
@@ -1093,6 +1094,46 @@ function Write-TmTextFile([string]$Path, [string]$Text, [bool]$Bom = $false) {
     $dir = Split-Path -Parent $Path
     if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
     [IO.File]::WriteAllText($Path, $Text, (New-Object Text.UTF8Encoding $Bom))
+}
+
+function Test-TmTimedOut($Err) {
+    <# True when an exception (or one inside it) is a web or network time-out. #>
+    for ($e = $Err; $e; $e = $e.InnerException) {
+        if ($e -is [Net.WebException] -and $e.Status -eq [Net.WebExceptionStatus]::Timeout) { return $true }
+        if ($e -is [Net.Sockets.SocketException] -and $e.SocketErrorCode -eq [Net.Sockets.SocketError]::TimedOut) { return $true }
+    }
+    return $false
+}
+
+function Get-TmWebText([string]$Url, [int]$Seconds = 15) {
+    <# A small web page as text. Gives up if the website doesn't answer within $Seconds (throws a WebException time-out). #>
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $rq = [Net.WebRequest]::Create($Url)
+    $rq.Timeout = $Seconds * 1000
+    if ($rq -is [Net.HttpWebRequest]) { $rq.ReadWriteTimeout = $Seconds * 1000 }
+    $rs = $rq.GetResponse()
+    try {
+        $rd = New-Object IO.StreamReader($rs.GetResponseStream(), [Text.Encoding]::UTF8)
+        try { return $rd.ReadToEnd() } finally { $rd.Dispose() }
+    } finally { $rs.Close() }
+}
+
+function Save-TmDownload([string]$Url, [string]$Path, [int]$StallSeconds = 60) {
+    <# Downloads a file however long it takes, but gives up if no data comes for $StallSeconds
+       (the server not answering, or the download stalling part-way). #>
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $rq = [Net.WebRequest]::Create($Url)
+    $rq.Timeout = $StallSeconds * 1000   # waiting for the server to start answering
+    if ($rq -is [Net.HttpWebRequest]) { $rq.ReadWriteTimeout = $StallSeconds * 1000 }   # each read: only a stall this long ends it, not a slow download
+    $rs = $rq.GetResponse()
+    try {
+        $in = $rs.GetResponseStream()
+        $out = [IO.File]::Create($Path)
+        try {
+            $buf = New-Object byte[] 65536
+            while (($n = $in.Read($buf, 0, $buf.Length)) -gt 0) { $out.Write($buf, 0, $n) }
+        } finally { $out.Dispose(); $in.Dispose() }
+    } finally { $rs.Close() }
 }
 
 function Get-TmFileHash([string]$Path) {
@@ -1324,9 +1365,12 @@ function Invoke-TmStep([string]$Id, $Opt, $Sync) {
             }
             # No Starship yet (or it didn't know the preset): the same file from the Starship website.
             $base = if ($env:TM_PRESET_URL) { $env:TM_PRESET_URL } else { 'https://starship.rs/presets/toml' }
-            [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-            $wc = New-Object Net.WebClient
-            try { $text = $wc.DownloadString("$base/$preset.toml") } catch { $e = $_.Exception; while ($e.InnerException) { $e = $e.InnerException }; throw "Couldn't get the $preset look from the Starship website: $($e.Message)" } finally { $wc.Dispose() }
+            try { $text = Get-TmWebText "$base/$preset.toml" 15 }
+            catch {
+                $e = $_.Exception
+                if (Test-TmTimedOut $e) { [void]$Sync.Log.Add("   no answer in 15 seconds: $($e.Message)"); throw "The Starship website didn't answer within 15 seconds. Check your connection, then try again." }
+                while ($e.InnerException) { $e = $e.InnerException }; throw "Couldn't get the $preset look from the Starship website: $($e.Message)"
+            }
             Write-TmTextFile $pl.Toml $text
             [void]$Sync.Log.Add("   saved the $preset preset from starship.rs")
         }
@@ -1366,11 +1410,15 @@ function Invoke-TmStep([string]$Id, $Opt, $Sync) {
                 $zip = Join-Path $tmp $Opt.FontZip
                 if ($env:TM_FONT_ZIP) { Copy-Item -LiteralPath $env:TM_FONT_ZIP -Destination $zip }
                 else {
-                    $url = "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/$($Opt.FontZip)"
+                    $fontBase = if ($env:TM_FONT_URL) { $env:TM_FONT_URL } else { 'https://github.com/ryanoasis/nerd-fonts/releases/latest/download' }
+                    $url = "$fontBase/$($Opt.FontZip)"
                     [void]$Sync.Log.Add("Downloading $url")
-                    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-                    $wc = New-Object Net.WebClient
-                    try { $wc.DownloadFile($url, $zip) } catch { $e = $_.Exception; while ($e.InnerException) { $e = $e.InnerException }; throw "Couldn't download $($Opt.FontName): $($e.Message)" } finally { $wc.Dispose() }
+                    try { Save-TmDownload $url $zip 60 }
+                    catch {
+                        $e = $_.Exception
+                        if (Test-TmTimedOut $e) { [void]$Sync.Log.Add("   no data for 60 seconds: $($e.Message)"); throw "The $($Opt.FontName) download stopped: nothing came for 60 seconds. Check your connection, then try again." }
+                        while ($e.InnerException) { $e = $e.InnerException }; throw "Couldn't download $($Opt.FontName): $($e.Message)"
+                    }
                 }
                 $out = Join-Path $tmp 'fonts'
                 Add-Type -AssemblyName System.IO.Compression.FileSystem
