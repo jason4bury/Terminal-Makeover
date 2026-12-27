@@ -35,7 +35,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Terminal Makeover v<version>".
 $script:AppName     = 'Terminal Makeover'
-$script:AppVersion  = '1.04'
+$script:AppVersion  = '1.05'
 $script:Description = 'PowerShell/WPF tool for giving Windows Terminal a makeover in one go: PowerShell 7, the Starship prompt, file icons, a Nerd Font and tidy settings, with backups and undo'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Terminal-Makeover'
@@ -769,10 +769,17 @@ function Show-About {
 #  Help
 # ---------------------------------------------------------------------------
 $script:HelpText = @'
-WHAT IT DOES
-Terminal Makeover does the usual Windows Terminal setup in one go: PowerShell 7, the Starship prompt, little file icons, a Nerd Font and tidy Terminal settings. Each of the eleven steps shows whether it's already done. Tick the ones you want and press Apply ticked, or press Apply all to do everything that isn't done yet. Check again (or F5) looks again. Tick all and Untick all, at the bottom, tick or untick every step at once.
+=== Getting started
+## What it does
+Terminal Makeover does the usual Windows Terminal setup in one go: PowerShell 7, the Starship prompt, little file icons, a Nerd Font and tidy Terminal settings. Each of the eleven steps shows whether it's already done.
+- Tick the ones you want and press Apply ticked, or press Apply all to do everything that isn't done yet.
+- Check again (or F5) looks again.
+- Tick all and Untick all, at the bottom, tick or untick every step at once.
+## Installs
+Steps 1 to 3 use winget, the installer that comes with Windows. PowerShell and Starship may show a Windows permission prompt while they install. The box at the bottom shows what's happening. Show what happened, at the bottom, opens that box again later, and Hide puts it away. Programs the app installs stay installed: to remove one, use Settings > Apps in Windows.
 
-THE ELEVEN STEPS
+=== The eleven steps
+## The eleven steps
 1. Install PowerShell 7, the newest PowerShell from Microsoft (Windows only comes with the older 5.1).
 2. Update Windows Terminal and winget, or install Terminal if it's missing.
 3. Install Starship, a free prompt that shows your folder, git branch and more in colour.
@@ -784,48 +791,100 @@ THE ELEVEN STEPS
 9. Install a Nerd Font (CaskaydiaCove to start with), free from the Nerd Fonts project, just for you. Or install fonts from a folder of your own.
 10. Set up Windows Terminal: only the settings ticked in that step are changed, or a settings.json of your own is used.
 11. Restart Windows Terminal so it picks everything up. It asks first, because anything running in Terminal stops.
-
-INSTALLS
-Steps 1 to 3 use winget, the installer that comes with Windows. PowerShell and Starship may show a Windows permission prompt while they install. The box at the bottom shows what's happening. Show what happened, at the bottom, opens that box again later, and Hide puts it away. Programs the app installs stay installed: to remove one, use Settings > Apps in Windows.
-
-BACKUPS AND UNDO
-Before it changes anything, the app copies your Terminal settings.json, your PowerShell profile and your starship.toml into a dated backup folder. Undo / restore lists the backups: pick one and press Put this back. Open backups folder shows the backup folders in File Explorer. The files as they are now get backed up first, so you can change your mind again. A file that didn't exist before is sent to the Recycle Bin.
-Note: settings.json is saved without any // notes that were in it. The backup still has them.
-
-YOUR OWN FILES
+## Your own files
 Steps 5, 9 and 10 can use your own files instead: a starship.toml, a folder of font files, or a whole settings.json. Press Choose, and the x in the box goes back to the app's own choice.
 
-LOOK
-Light, Dark or the same as Windows, at the bottom right. The new look is used the next time the app starts.
+=== Backups and undo
+## Backups and undo
+Before it changes anything, the app copies your Terminal settings.json, your PowerShell profile and your starship.toml into a dated backup folder.
+- Undo / restore lists the backups: pick one and press Put this back.
+- Open backups folder shows the backup folders in File Explorer.
+- The files as they are now get backed up first, so you can change your mind again.
+- A file that didn't exist before is sent to the Recycle Bin.
+Note: settings.json is saved without any // notes that were in it. The backup still has them.
 
-WHERE YOUR SETTINGS ARE KEPT
+=== More
+## Look
+Light, Dark or the same as Windows, at the bottom right. The new look is used the next time the app starts.
+## Where your settings are kept
 On this PC in %APPDATA%\Terminal Makeover: settings.json (the look and your choices), the Backups folder and a log. About shows the full path. Nothing is sent anywhere. The app only downloads: winget installs, the Terminal-Icons module, the Nerd Font zip from GitHub, and a Starship preset if Starship can't make one itself.
 If the Starship website doesn't answer within 15 seconds, the app stops waiting and says so. The Nerd Font download carries on however slow it is, and only stops (and says so) if nothing comes for 60 seconds.
 '@
 
 function Show-Help {
+    <# Help, one page per topic (buttons along the top). -Topic opens a page, such as More. #>
+    param([string]$Topic = 'Getting started', $Owner = $script:Window)
     $x = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Width="780" Height="720" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
-        FontFamily="Segoe UI" FontSize="13.5" Background="{Card}" Foreground="{Ink}">
+        Width="1100" Height="880" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        FontFamily="Segoe UI" FontSize="14.5" Background="{Card}" Foreground="{Ink}">
   <Window.Resources>
 STYLES
   </Window.Resources>
-  <DockPanel Margin="22,18,22,16">
+  <DockPanel Margin="24,18,24,16">
+    <WrapPanel x:Name="HelpTabs" DockPanel.Dock="Top" Margin="0,0,0,14"/>
     <Button x:Name="HelpClose" DockPanel.Dock="Bottom" Content="Close" HorizontalAlignment="Right" MinWidth="80" Margin="0,14,0,0" IsCancel="True" IsDefault="True"/>
-    <ScrollViewer VerticalScrollBarVisibility="Auto"><TextBlock x:Name="HelpText" TextWrapping="Wrap" LineHeight="21" Margin="0,0,10,0"/></ScrollViewer>
+    <Border BorderBrush="{Line}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+      <ScrollViewer x:Name="HelpScroll" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="HelpHost" Margin="0,0,14,0" MaxWidth="880" HorizontalAlignment="Left"/></ScrollViewer>
+    </Border>
   </DockPanel>
 </Window>
 '@
-    $w = New-XamlWindow $x $script:Window
+    $w = New-XamlWindow $x $Owner
     $w.Title = "$script:AppName Help"
-    $tb = $w.FindName('HelpText')
+    $pages = [ordered]@{}
+    $name = ''
     foreach ($line in ($script:HelpText -split "`r?`n")) {
-        if ($tb.Inlines.Count) { $tb.Inlines.Add((New-Object Windows.Documents.LineBreak)) }
-        $run = New-Object Windows.Documents.Run $line
-        if ($line -cmatch '^[A-Z][A-Z ,?]+$') { $run.FontWeight = 'SemiBold'; $run.Foreground = Get-Brush 'Accent' }
-        $tb.Inlines.Add($run)
+        if ($line -match '^=== (.+)$') { $name = $Matches[1]; $pages[$name] = New-Object System.Collections.Generic.List[string]; continue }
+        if ($name) { $pages[$name].Add($line) }
     }
+    $state = @{ Window = $w; Pages = $pages; Host = $w.FindName('HelpHost'); Scroll = $w.FindName('HelpScroll'); Tabs = $w.FindName('HelpTabs'); Buttons = @{} }
+    $state.Show = {
+        param($st, [string]$Page)
+        $hostPanel = $st.Host
+        $hostPanel.Children.Clear()
+        foreach ($k in $st.Buttons.Keys) {
+            $b = $st.Buttons[$k]
+            if ($k -eq $Page) { $b.Style = $st.Window.FindResource('Accent') } else { $b.ClearValue([Windows.FrameworkElement]::StyleProperty) }
+        }
+        $title = New-Object Windows.Controls.TextBlock
+        $title.Text = $Page; $title.FontSize = 22; $title.FontWeight = 'SemiBold'; $title.Margin = '0,0,0,4'
+        [void]$hostPanel.Children.Add($title)
+        foreach ($line in $st.Pages[$Page]) {
+            if (-not $line.Trim()) { continue }
+            $tb = New-Object Windows.Controls.TextBlock
+            $tb.TextWrapping = 'Wrap'; $tb.LineHeight = 22
+            if ($line -match '^## (.+)$') {
+                $tb.Text = $Matches[1]; $tb.FontWeight = 'SemiBold'; $tb.FontSize = 16; $tb.Foreground = Get-Brush 'Accent'; $tb.Margin = '0,16,0,6'
+                [void]$hostPanel.Children.Add($tb); continue
+            }
+            $mark = ''
+            if ($line -match '^(\d+)\. (.+)$') { $mark = "$($Matches[1])."; $line = $Matches[2] }
+            elseif ($line -match '^- (.+)$') { $mark = [string][char]0x2022; $line = $Matches[1] }
+            if ($mark) {
+                $row = New-Object Windows.Controls.DockPanel
+                $row.Margin = '6,2,0,4'
+                $m = New-Object Windows.Controls.TextBlock
+                $m.Text = $mark; $m.Width = 26; $m.Foreground = Get-Brush 'Accent'; $m.FontWeight = 'SemiBold'; $m.LineHeight = 22
+                [Windows.Controls.DockPanel]::SetDock($m, 'Left')
+                $tb.Text = $line
+                [void]$row.Children.Add($m); [void]$row.Children.Add($tb)
+                [void]$hostPanel.Children.Add($row); continue
+            }
+            $tb.Text = $line; $tb.Margin = '0,0,0,6'
+            [void]$hostPanel.Children.Add($tb)
+        }
+        $st.Scroll.ScrollToTop()
+    }
+    foreach ($p in $pages.Keys) {
+        $b = New-Object Windows.Controls.Button
+        $b.Content = $p; $b.Margin = '0,0,8,8'; $b.MinWidth = 90; $b.Tag = @{ St = $state; Page = $p }
+        $b.Add_Click({ & $this.Tag.St.Show $this.Tag.St $this.Tag.Page })
+        $state.Buttons[$p] = $b
+        [void]$state.Tabs.Children.Add($b)
+    }
+    if (-not $pages.Contains($Topic)) { $Topic = @($pages.Keys)[0] }
+    & $state.Show $state $Topic
     $w.FindName('HelpClose').Add_Click({ [Windows.Window]::GetWindow($this).Close() })
     [void]$w.ShowDialog()
 }
